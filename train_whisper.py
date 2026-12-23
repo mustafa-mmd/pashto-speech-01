@@ -68,7 +68,9 @@ def collate(batch):
 
 
 def metrics(pred):
-    ids, labels = pred.predictions, pred.label_ids.copy()
+    ids = pred.predictions[0] if isinstance(pred.predictions, tuple) else pred.predictions
+    ids = np.where(ids != -100, ids, processor.tokenizer.pad_token_id)
+    labels = pred.label_ids.copy()
     labels[labels == -100] = processor.tokenizer.pad_token_id
     hyp = [normalize(s) for s in processor.batch_decode(ids, skip_special_tokens=True)]
     ref = [normalize(s) for s in processor.batch_decode(labels, skip_special_tokens=True)]
@@ -100,7 +102,8 @@ class SessionGuard(TrainerCallback):
             if state.is_world_process_zero:
                 path = os.path.join(OUT, "best")
                 m = getattr(model, "module", model)
-                m.save_pretrained(path); processor.save_pretrained(path)
+                m.save_pretrained(path)
+                processor.save_pretrained(path)
                 HfApi().upload_folder(repo_id=HUB_ID, folder_path=path, path_in_repo="best")
 
 

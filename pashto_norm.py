@@ -2,7 +2,7 @@
 import re
 import unicodedata
 
-VERSION = "1.0"
+VERSION = "1.1"
 
 # Keyboard variants only. ی ي ې ۍ ئ are different sounds and are NEVER merged here.
 CHAR_MAP = str.maketrans({
@@ -13,6 +13,7 @@ CHAR_MAP = str.maketrans({
     "\u06C1": "\u0647",  # ہ -> ه
     "\u06BE": "\u0647",  # ھ -> ه
     "\u06D5": "\u0647",  # ە -> ه
+    "\u06C2": "\u06C0",  # ۂ -> ۀ  (Urdu keyboard)
     "\u0679": "\u067C",  # ٹ -> ټ  (Urdu keyboard)
     "\u0688": "\u0689",  # ڈ -> ډ
     "\u0691": "\u0693",  # ڑ -> ړ
@@ -78,7 +79,11 @@ def normalize(text: str, mode: str = "asr") -> str:
     text = unicodedata.normalize("NFKC", text)  # also fixes PDF presentation forms
     text = INVISIBLE.sub("", text).replace("\u200C", " ")
     text = DIACRITICS.sub("", text).translate(CHAR_MAP)
-    text = text.replace("\u062D\u0654", "\u0681").replace("\u06CC\u0654", "\u0626")
+    text = (
+        text.replace("\u062D\u0654", "\u0681")
+        .replace("\u06CC\u0654", "\u0626")
+        .replace("\u0647\u0654", "\u06C0")
+    )
     text = text.replace("\u0654", "")
     # Any Unicode decimal digit (Arabic-Indic, Persian) -> ASCII
     text = "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
